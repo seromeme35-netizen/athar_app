@@ -1,10 +1,10 @@
-name: Deploy server (rules, alerts)
+name: Deploy server (rules)
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["firestore.rules", "firestore.indexes.json", "firebase.json", "functions/**"]
+    paths: ["firestore.rules", "firestore.indexes.json", "firebase.json"]
 
 jobs:
   deploy:
@@ -31,8 +31,6 @@ jobs:
           sed -i "s/ADMIN_EMAIL_PLACEHOLDER/$EMAIL/" firestore.rules
           grep -c "ADMIN_EMAIL_PLACEHOLDER" firestore.rules && { echo "::error::placeholder still present"; exit 1; } || true
 
-      - run: npm --prefix functions install --no-audit --no-fund
-      - run: npm --prefix functions test
       - run: npm install -g firebase-tools@15
 
       - name: Deploy
@@ -42,4 +40,4 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           PROJECT=$(node -p "require(process.env.RUNNER_TEMP + '/sa.json').project_id")
           echo "Deploying to project: $PROJECT"
-          firebase deploy --only firestore,functions --project "$PROJECT" --non-interactive --force
+          firebase deploy --only firestore --project "$PROJECT" --non-interactive --force
