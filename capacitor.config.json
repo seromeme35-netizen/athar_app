@@ -1,0 +1,8 @@
+{
+  "appId": "iq.athar.app",
+  "appName": "عثر عليه",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}

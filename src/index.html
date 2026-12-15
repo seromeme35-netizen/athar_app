@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5560">
+<title>عثر عليه</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap" id="wrap" dir="rtl" lang="ar">
+  <header>
+    <h1 class="brand" id="brand">عثر عليه</h1>
+    <div class="hr">
+      <select id="lang" aria-label="Language">
+        <option value="ar">العربية</option>
+        <option value="fa">فارسی</option>
+        <option value="ur">اردو</option>
+        <option value="en">English</option>
+      </select>
+      <div class="live"><span class="dot off" id="dot"></span><span id="livetxt"></span></div>
+    </div>
+  </header>
+
+  <div class="offline" id="offline" hidden data-i18n="offline_banner"></div>
+  <div class="notif" id="notif" hidden><span id="notifTxt"></span><button class="btn primary" id="notifBtn" type="button" data-i18n="notif_btn"></button></div>
+
+  <div id="alertbar" hidden role="alert">
+    <div><strong id="alerttitle"></strong><p id="alerttext"></p></div>
+    <button id="alertclose" type="button" data-i18n="alert_hide"></button>
+  </div>
+
+  <div class="actions">
+    <button class="act lost" id="btnLost" type="button"><span data-i18n="btn_lost"></span><small data-i18n="sub_both"></small></button>
+    <button class="act found" id="btnFound" type="button"><span data-i18n="btn_found"></span><small data-i18n="sub_both"></small></button>
+  </div>
+  <div class="twin">
+    <button class="btn" id="btnGroup" type="button" data-i18n="mygroup"></button>
+    <button class="btn" id="btnCards" type="button" data-i18n="mycards"></button>
+  </div>
+  <button class="btn wide sus" id="btnSus" type="button" data-i18n="sus_btn"></button>
+  <button class="btn wide primary" id="btnAdmin" type="button" hidden>لوحة الإدارة</button>
+
+  <div class="tabs" role="group">
+    <button class="tab" type="button" data-f="all" aria-pressed="true" data-i18n="tab_all"></button>
+    <button class="tab" type="button" data-f="child" aria-pressed="false" data-i18n="tab_child"></button>
+    <button class="tab" type="button" data-f="item" aria-pressed="false" data-i18n="tab_item"></button>
+  </div>
+
+  <ul class="list" id="list"></ul>
+  <div class="empty" id="empty" hidden><b data-i18n="empty_title"></b><span data-i18n="empty_text"></span></div>
+
+  <div class="tips">
+    <b data-i18n="tips_title"></b>
+    <ul>
+      <li data-i18n="tip1"></li>
+      <li data-i18n="tip2"></li>
+      <li data-i18n="tip3"></li>
+      <li data-i18n="tip4"></li>
+    </ul>
+  </div>
+  <footer class="credit"><span data-i18n="credit_label"></span><b data-i18n="credit_name"></b><div class="pray"><svg class="flag" viewBox="0 0 90 60" aria-hidden="true"><rect width="90" height="20" fill="#ce1126"/><rect y="20" width="90" height="20" fill="#ffffff"/><rect y="40" width="90" height="20" fill="#000000"/><text x="45" y="35.5" text-anchor="middle" font-size="12.5" font-family="Reem Kufi,IBM Plex Sans Arabic,serif" font-weight="700" fill="#007a3d">الله أكبر</text><rect x=".5" y=".5" width="89" height="59" fill="none" stroke="#8a9a98" stroke-width="1"/></svg><span data-i18n="pray"></span></div></footer>
+</div>
+
+<div class="overlay" id="sheetwrap" hidden dir="rtl">
+  <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+    <h2 id="sheetTitle"></h2>
+    <p class="sub" id="sheetSub"></p>
+    <div class="kind" role="group">
+      <button type="button" data-k="child" aria-pressed="true" data-i18n="kind_child"></button>
+      <button type="button" data-k="item" aria-pressed="false" data-i18n="kind_item"></button>
+    </div>
+    <div class="warn" id="childWarn" data-i18n="warn_child"></div>
+    <div class="field"><label for="f-title" id="lblTitle"></label><input id="f-title" maxlength="80" autocomplete="off"></div>
+    <div class="field"><label for="f-desc" id="lblDesc"></label><textarea id="f-desc" maxlength="300"></textarea></div>
+    <div class="field">
+      <label for="f-place" data-i18n="lbl_place"></label>
+      <input id="f-place" maxlength="80" autocomplete="off" data-i18n-ph="ph_place">
+      <div class="chips" id="placeChips"></div>
+    </div>
+    <div class="field"><label for="f-phone" data-i18n="lbl_phone"></label><input id="f-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="07XXXXXXXXX"></div>
+    <p class="err" id="err" role="status"></p>
+    <div class="formbtns">
+      <button type="button" class="btn" id="cancel" data-i18n="cancel"></button>
+      <button type="submit" class="btn primary" id="submit" data-i18n="submit"></button>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="cardsWrap" hidden dir="rtl">
+  <div class="sheet" id="cardsSheet" role="dialog" aria-modal="true"></div>
+</div>
+<div class="overlay" id="groupWrap" hidden dir="rtl">
+  <div class="sheet" id="groupSheet" role="dialog" aria-modal="true"></div>
+</div>
+<div class="overlay" id="susWrap" hidden dir="rtl">
+  <div class="sheet" id="susSheet" role="dialog" aria-modal="true"></div>
+</div>
+<div class="overlay" id="adminWrap" hidden dir="rtl">
+  <div class="sheet" id="adminSheet" role="dialog" aria-modal="true" lang="ar"></div>
+</div>
+<div class="overlay" id="adminLoginWrap" hidden dir="rtl">
+  <form class="sheet" id="adminLoginForm" role="dialog" aria-modal="true" lang="ar">
+    <h2>دخول الإدارة</h2>
+    <div class="field"><label for="al-email">البريد الإلكتروني</label><input id="al-email" type="email" autocomplete="username" dir="ltr"></div>
+    <div class="field"><label for="al-pass">كلمة المرور</label><input id="al-pass" type="password" autocomplete="current-password" dir="ltr"></div>
+    <p class="err" id="al-err" role="status"></p>
+    <div class="formbtns"><button type="button" class="btn" id="al-cancel">إلغاء</button><button type="submit" class="btn primary">دخول</button></div>
+  </form>
+</div>
+<div id="toast" hidden role="status" dir="rtl"></div>
+<script src="app.js"></script>
+</body>
+</html>

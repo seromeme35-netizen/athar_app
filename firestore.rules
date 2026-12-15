@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // The build replaces the placeholder with the ADMIN_EMAIL secret. Only that account is admin.
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email in ['ADMIN_EMAIL_PLACEHOLDER'];
+    }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    // Reports. Anyone signed in can read. You can only create your own, and only delete your own.
+    match /reports/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid','mode','kind','title','desc','place','phone','createdAt','lat','lng'])
+        && request.resource.data.keys().hasAll(['ownerUid','mode','kind','title','desc','place','phone','createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.mode in ['lost','found']
+        && request.resource.data.kind in ['child','item']
+        && str(request.resource.data.title, 100) && request.resource.data.title.size() > 0
+        && str(request.resource.data.desc, 400)
+        && str(request.resource.data.place, 100)
+        && str(request.resource.data.phone, 25)
+        && (!('lat' in request.resource.data) || (request.resource.data.lat is number && request.resource.data.lng is number));
+      // The admin marks a report before removing it, so the statistics can tell it from a handover.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['removedByAdmin']);
+      allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // "Report a problem" on someone else's report. Only the admin reads these.
+    match /flags/{fid} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reportId','uid','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.reportId is string
+        && fid == request.resource.data.reportId + '_' + request.auth.uid
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+    }
+
+    // "Something suspicious" notes for the admin. Only the admin reads them.
+    match /alerts/{aid} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid','text','place','at'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && str(request.resource.data.text, 400) && request.resource.data.text.size() > 0
+        && str(request.resource.data.place, 100)
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+    }
+
+    // Child protection cards. Private to their owner.
+    match /users/{u}/cards/{c} {
+      allow read, write: if signedIn() && request.auth.uid == u;
+    }
+
+    // Friends groups. The code in the path is the key: you cannot list groups, only open one you know.
+    match /groups/{code}/members/{u} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && u == request.auth.uid
+        && code.matches('^[A-Z0-9]{4,8}$')
+        && request.resource.data.keys().hasOnly(['code','name','place','note','help','at'])
+        && request.resource.data.code == code
+        && str(request.resource.data.name, 40)
+        && str(request.resource.data.place, 100)
+        && str(request.resource.data.note, 100)
+        && request.resource.data.help is bool
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && u == request.auth.uid;
+    }
+    // The admin can count members across all groups (for the dashboard).
+    match /{path=**}/members/{u} {
+      allow read: if isAdmin();
+    }
+
+    // This phone, for nearby alerts. Written by the phone, read only by the server.
+    match /devices/{u} {
+      allow create, update: if signedIn()
+        && u == request.auth.uid
+        && request.resource.data.keys().hasOnly(['token','lang','lat','lng','cell','at'])
+        && str(request.resource.data.token, 600)
+        && request.resource.data.lang in ['ar','fa','ur','en']
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && u == request.auth.uid;
+    }
+
+    // Statistics written by the server. Only the admin reads.
+    match /meta/{d} {
+      allow read: if isAdmin();
+    }
+  }
+}
