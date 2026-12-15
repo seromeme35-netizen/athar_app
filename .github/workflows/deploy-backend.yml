@@ -1,0 +1,45 @@
+name: Deploy server (rules, alerts)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["firestore.rules", "firestore.indexes.json", "firebase.json", "functions/**"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ADMIN: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          [ -n "$SA" ]    || { echo "::error::The secret FIREBASE_SERVICE_ACCOUNT is missing. See SETUP-AR.md step 3."; exit 1; }
+          [ -n "$ADMIN" ] || { echo "::error::The secret ADMIN_EMAIL is missing. See SETUP-AR.md step 3."; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Put the admin email into the rules
+        env: { ADMIN: "${{ secrets.ADMIN_EMAIL }}" }
+        run: |
+          EMAIL=$(printf '%s' "$ADMIN" | tr 'A-Z' 'a-z' | tr -d ' \r\n')
+          case "$EMAIL" in *@*.*) ;; *) echo "::error::ADMIN_EMAIL does not look like an email address"; exit 1;; esac
+          sed -i "s/ADMIN_EMAIL_PLACEHOLDER/$EMAIL/" firestore.rules
+          grep -c "ADMIN_EMAIL_PLACEHOLDER" firestore.rules && { echo "::error::placeholder still present"; exit 1; } || true
+
+      - run: npm --prefix functions install --no-audit --no-fund
+      - run: npm --prefix functions test
+      - run: npm install -g firebase-tools@15
+
+      - name: Deploy
+        env: { SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          PROJECT=$(node -p "require(process.env.RUNNER_TEMP + '/sa.json').project_id")
+          echo "Deploying to project: $PROJECT"
+          firebase deploy --only firestore,functions --project "$PROJECT" --non-interactive --force
