@@ -1,7 +1,7 @@
 node_modules/
 www/
 www-mock/
-android/
+/android/
 google-services.json
 functions/node_modules/
 *.log
