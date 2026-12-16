@@ -1,0 +1,64 @@
+name: Build Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["functions/**", "firestore.*", "firebase.json", "*.md"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          WEB: ${{ secrets.FIREBASE_WEB_CONFIG }}
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          [ -n "$WEB" ] || { echo "::error::The secret FIREBASE_WEB_CONFIG is missing. See SETUP-AR.md step 3."; exit 1; }
+          [ -n "$GS" ]  || { echo "::error::The secret GOOGLE_SERVICES_JSON is missing. See SETUP-AR.md step 3."; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+
+      - name: Write Firebase config
+        env:
+          WEB: ${{ secrets.FIREBASE_WEB_CONFIG }}
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf 'export const firebaseConfig = %s;\n' "$WEB" > src/firebase-config.js
+          printf '%s' "$GS" > google-services.json
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap add android
+      - name: Prepare Android project
+        env: { RUN_NUMBER: "${{ github.run_number }}" }
+        run: bash scripts/prepare-android.sh
+      - run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk athar.apk
+
+      - uses: actions/upload-artifact@v4
+        with: { name: athar-apk, path: athar.apk }
+
+      - name: Publish a download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: "عثر عليه #${{ github.run_number }}"
+          body: "Download athar.apk below and open it on an Android phone."
+          files: athar.apk
+          make_latest: true
